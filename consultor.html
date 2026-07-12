@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ErgoCampo · Consultor IA</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#12202e">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<script src="ec-core.js"></script>
+<style>
+  :root{--tinta:#12202e;--tinta2:#24435c;--verde:#1f8a54;--verde-d:#15683e;--linha:#d5dbe3;--papel:#f5f7f8;--branco:#fff;--texto:#1b2431;--suave:#61707f}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--papel);color:var(--texto);line-height:1.5;padding-bottom:40px}
+  .navmenu{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:50;background:#0d1824;color:var(--verde);text-decoration:none;font-weight:600;font-size:13px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  header{background:var(--tinta);color:#fff;padding:20px 16px;border-bottom:3px solid var(--verde)}
+  header h1{font-size:20px;font-weight:600}
+  header p{font-size:12.5px;color:#c3d1e2;margin-top:3px}
+  .wrap{max-width:720px;margin:0 auto;padding:16px}
+  .box{background:var(--branco);border:1px solid var(--linha);border-radius:12px;padding:16px;margin-bottom:12px}
+  label{display:block;font-size:11.5px;font-weight:600;color:var(--tinta2);margin:10px 0 3px}
+  input,textarea{width:100%;font-size:15px;padding:10px 11px;border:1px solid var(--linha);border-radius:8px;font-family:inherit}
+  textarea{min-height:84px;resize:vertical;line-height:1.5}
+  input:focus,textarea:focus{outline:2px solid var(--verde);border-color:var(--verde)}
+  .btn{background:var(--verde);color:#fff;border:none;padding:12px 18px;border-radius:10px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit;width:100%;margin-top:10px}
+  .btn:active{background:var(--verde-d)}
+  .btn-g{display:block;text-align:center;text-decoration:none;background:none;border:1.5px solid var(--linha);color:var(--tinta2);padding:11px 14px;border-radius:10px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;width:100%;margin-top:8px}
+  .btn-g:active{border-color:var(--verde);color:var(--verde)}
+  .nota{background:#eef3f7;border:1px solid var(--linha);border-radius:10px;padding:11px 13px;font-size:12.5px;color:var(--tinta2);line-height:1.6;margin-bottom:12px}
+  .disc{background:#fff8e6;border:1px solid #e8c85a;border-radius:10px;padding:11px 13px;font-size:12px;color:#6b5500;line-height:1.55;margin-top:14px}
+  .prev{display:none;background:#0d1824;color:#cfe0d6;border-radius:12px;padding:14px;font-size:12px;line-height:1.6;white-space:pre-wrap;margin-top:12px;max-height:320px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<a href="index.html" class="navmenu">‹ Painel ErgoCampo</a>
+<header>
+  <h1>🤖 Consultor IA — ergonomista sênior</h1>
+  <p>Descreva o setor e a função · receba a orientação de quais medições e métodos aplicar</p>
+</header>
+
+<div class="wrap">
+  <div class="nota">Este módulo <b>monta a consulta técnica completa</b> — com a persona de ergonomista sênior, as regras de decisão do ErgoCampo (6 eixos, gatilhos, NIOSH/OCRA/REBA/ROSA, NHO 11, NR-17) e a sua descrição do posto — e abre no <b>Claude</b> ou <b>ChatGPT</b> que você já usa no celular. Nada é enviado por aqui; você cola/abre a consulta no app de IA da sua conta.</div>
+
+  <div class="box">
+    <label>Setor</label>
+    <input id="cSetor" placeholder="Ex.: Moenda / Garagem / Escritório central">
+    <label>Função / GHE</label>
+    <input id="cFuncao" placeholder="Ex.: Operador de moenda · GHE-07">
+    <label>O que o trabalhador faz (descreva a atividade como você viu em campo)</label>
+    <textarea id="cAtiv" placeholder="Ex.: retira sacos de ~20 kg do palete e despeja na moega, cerca de 3x por minuto, turno de 8h, em pé o tempo todo, ambiente quente e com ruído; à tarde alterna para limpeza com jato…"></textarea>
+    <label>Queixas / verbalizações (se houver)</label>
+    <textarea id="cQueixa" style="min-height:60px" placeholder='Ex.: "no fim do turno a lombar não aguenta"; dois relatam formigamento na mão direita…'></textarea>
+    <label>Medições ou dados que você já tem (opcional)</label>
+    <textarea id="cDados" style="min-height:52px" placeholder="Ex.: ruído 78 dB(A) na dosimetria do PGR; iluminância ainda não medida; ciclo ~20 s…"></textarea>
+
+    <button class="btn" onclick="gerar('copiar')">📋 Copiar consulta pronta</button>
+    <a class="btn-g" id="btnClaude" href="#" onclick="return gerar('claude')">Abrir no Claude</a>
+    <a class="btn-g" id="btnGpt" href="#" onclick="return gerar('chatgpt')">Abrir no ChatGPT</a>
+    <button class="btn-g" onclick="gerar('ver')">👁 Ver a consulta antes de enviar</button>
+    <div class="prev" id="prev"></div>
+  </div>
+
+  <div class="disc"><b>Apoio, não substituição:</b> a resposta da IA é orientação preliminar de triagem. A decisão técnica, a medição e o laudo são do profissional legalmente habilitado. Confira sempre as normas vigentes na edição oficial.</div>
+</div>
+
+<script>
+const esc=EC.esc;
+
+// contexto do GHE ativo, se houver
+(function(){
+  const c=EC.ctx();
+  if(c){
+    document.getElementById('cSetor').value=c.setor.nome||'';
+    document.getElementById('cFuncao').value=c.ghe.nome+(c.ghe.setor_func?' · '+c.ghe.setor_func:'');
+    if(c.ghe.verbal) document.getElementById('cQueixa').value=c.ghe.verbal;
+    const m=c.ghe.medicoes||{}, d=c.ghe.dados||{};
+    const partes=[m.lux?('iluminância '+m.lux+' lux'):'',m.ruido?('ruído '+m.ruido+' dB(A)'):'',
+                  m.temp?('temperatura '+m.temp+' °C'):'',m.umid?('umidade '+m.umid+'%'):'',
+                  d.ciclo?('ciclo '+d.ciclo+' min'):'',d.ciclos?(d.ciclos+' ciclos/turno'):'',
+                  d.pausas?('pausas: '+d.pausas):'',d.expo?('exposição '+d.expo+' h/turno'):''].filter(Boolean);
+    if(partes.length) document.getElementById('cDados').value=partes.join(' · ');
+    EC.faixaContexto(c,null);
+  }
+})();
+
+function montar(){
+  const v=id=>document.getElementById(id).value.trim();
+  if(!v('cAtiv')){ alert('Descreva o que o trabalhador faz — é a partir disso que a orientação é construída.'); return null; }
+  return (
+"Você é um ergonomista sênior com mais de 20 anos de experiência em avaliação ergonômica no Brasil (indústria, sucroenergético, saúde e serviços), profundo conhecedor da NR-17 (e Anexos I e II), NR-01 (GRO/PGR), NHO 11 (Fundacentro), NIOSH (equação de levantamento), ISO 11228-1/2/3 (NIOSH, empurrar/puxar, repetitivos), OCRA Checklist, REBA/RULA, OWAS, ROSA, ISO 11226 e do diagrama de Corlett & Bishop.\n\n"+
+"MINHA METODOLOGIA DE TRIAGEM (siga esta lógica ao responder):\n"+
+"1. Varredura por 6 eixos: 1-Mobiliário (17.6) · 2-Máquinas/ferramentas (17.7) · 3-Conforto ambiental (17.8: iluminância via NHO 11; ruído de conforto Leq <= 65 dB(A) p/ trabalho intelectual; temperatura/velocidade do ar/umidade) · 4-Organização do trabalho (17.4: metas, ritmo, pausas, jornada) · 5-Triagem biomecânica por famílias com fatores F (frequência), D (duração), Fo (força) · 6-Psicossociais (NR-01).\n"+
+"2. Gatilhos do eixo 5: levantar/transportar -> NIOSH (11228-1); empurrar/puxar -> Liberty Mutual ou KIM-PP (11228-2); repetitivos de MMSS -> OCRA Checklist (11228-3); posturas mantidas/forçadas -> REBA/RULA (ISO 11226); postura variável no turno -> OWAS + REBA nos picos; posto informatizado reprovado -> ROSA.\n"+
+"3. Conforto acústico da NR-17 (Leq, resposta Slow) é DIFERENTE da dosimetria ocupacional da NR-09/NHO 01 — não confundir.\n"+
+"4. AEP x AET: a AEP (17.3.1) é a avaliação preliminar; a AET (17.3.2, alíneas a-d) só quando houver gatilho — sempre indicar se o caso descrito dispara AET e por qual alínea.\n"+
+"5. Dor/desconforto relatado -> aplicar diagrama de Corlett; verbalizações registradas como citação fiel, sem identificação.\n\n"+
+"SITUAÇÃO DE CAMPO:\n"+
+"- Setor: "+(v('cSetor')||'não informado')+"\n"+
+"- Função/GHE: "+(v('cFuncao')||'não informado')+"\n"+
+"- Atividade observada: "+v('cAtiv')+"\n"+
+(v('cQueixa')?("- Queixas/verbalizações: "+v('cQueixa')+"\n"):"")+
+(v('cDados')?("- Medições/dados já disponíveis: "+v('cDados')+"\n"):"")+
+"\nRESPONDA COMO ERGONOMISTA SÊNIOR, de forma objetiva e prática, nesta estrutura:\n"+
+"1. LEITURA TÉCNICA do posto (2-4 frases: principais exposições que você enxerga).\n"+
+"2. MEDIÇÕES NECESSÁRIAS: o que medir, com qual instrumento/procedimento e a referência normativa de cada uma.\n"+
+"3. MÉTODOS/FERRAMENTAS a aplicar (NIOSH, OCRA, REBA, ROSA, Corlett etc.), com o porquê de cada gatilho.\n"+
+"4. O QUE REGISTRAR EM CAMPO para a AEP (dados, fotos, verbalizações, ciclos, pausas).\n"+
+"5. GATILHO DE AET? Sim/não, citando a alínea do 17.3.2 se aplicável.\n"+
+"6. ALERTAS (erros comuns nesse tipo de posto e riscos que passam despercebidos).\n"+
+"Se faltar informação essencial, faça no máximo 3 perguntas objetivas ANTES de concluir. Cite os itens de norma sempre por número.");
+}
+
+function gerar(modo){
+  const p=montar(); if(!p) return false;
+  if(modo==='ver'){ const el=document.getElementById('prev'); el.textContent=p; el.style.display='block'; return false; }
+  if(modo==='copiar'){
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(p):Promise.reject())
+      .then(()=>EC.toastOk('Consulta copiada! Cole no seu app de IA (Claude, ChatGPT…).'))
+      .catch(()=>{ const el=document.getElementById('prev'); el.textContent=p; el.style.display='block';
+        EC.toastOk('Não deu para copiar automático — selecione o texto abaixo e copie.'); });
+    return false;
+  }
+  const url = modo==='claude' ? 'https://claude.ai/new?q='+encodeURIComponent(p)
+                              : 'https://chatgpt.com/?q='+encodeURIComponent(p);
+  window.open(url,'_blank');
+  return false;
+}
+</script>
+</body>
+</html>
